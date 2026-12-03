@@ -1,4 +1,4 @@
-# Happy Oh 법령 길잡이
+# 리틀스타 법령 길잡이
 
 정확한 법령명을 몰라도 상황을 적으면 관련 법령과 조문을 찾아 주는 검색 페이지입니다.
 법제처 국가법령정보 공동활용 Open API를 사용합니다.
@@ -22,7 +22,7 @@
 
 참고용 도구이며 법률 자문이 아닙니다. 중요한 판단 전에는 국가법령정보센터 원문을 확인하세요.
 
-## trade/ — Happy Oh 무역통계 길잡이
+## trade/ — 리틀스타 무역통계 길잡이
 - `trade/index.html` : HS코드 찾기, 한국 수출 상대국 순위(관세청+UN Comtrade 비교), 세계 수입시장·한국 점유율, 연·월 추이. 주소: `/lawsearch/trade/`
 - `trade/proxy.gs` : Google Apps Script 중계 서버(관세청 인증키 숨김·CORS 우회). 배포 방법은 파일 상단 주석 참고. 배포 후 `index.html`의 `DEFAULT_PROXY`에 웹 앱 URL을 넣는다.
 - 한국무역협회(K-stat)는 공개 API가 없어 링크로만 연결한다.
@@ -30,5 +30,5 @@
 ## cert/ — 옛 해외인증 길잡이 주소(이동 안내)
 2026-11-22 KOTRA API 검색형 '해외인증 길잡이'를 홈페이지(export3)의 정적 페이지 `cert-guide.html`(해외인증 조회 가이드)로 대체했다. `cert/index.html`은 새 주소로 바로 넘기는 안내 페이지(`noindex`, canonical = 새 주소)만 남는다. 무역통계 길잡이의 [해외인증] 버튼도 새 페이지로 연결한다. 중계 서버 `proxy.gs`의 `a=cert` 등 KOTRA 해외인증정보 API 연결 코드는 이동이 문제없으면 2026-12 하순에 지운다(작가님 결정).
 
-## buyer/ — Happy Oh 바이어 검색 길잡이
+## buyer/ — 리틀스타 바이어 검색 길잡이
 한국무역보험공사 「바이어 검색」(공공데이터포털, `apis.data.go.kr/B552696/buyer/getBuyerList`)을 국가(필수)·업종(1~4단계)·품목명·바이어명으로 조회합니다. 국가·업종 코드는 `codes.json`(무보 코드집 xlsx에서 변환). `trade/proxy.gs`의 `buyer` 동작(`DATA_GO_KEY` 사용)을 거칩니다. 요청 변수: `ctryCd`, `industryCd`, `prodNm`, `buyerNm`, `pageNo`, `numOfRows`. 응답 필드 이름은 패턴으로 찾으며, 화면의 '응답 항목 전체 보기'로 원문을 확인할 수 있습니다.
