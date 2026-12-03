@@ -943,7 +943,7 @@ $('ctGo').addEventListener('click', async () => {
   const bar = document.createElement('div'); bar.className = 'floatnav';
   bar.innerHTML = '<button type="button" class="fn-back">← 이전 화면</button><button type="button" class="fn-top" aria-label="맨 위로">↑</button>';
   document.body.appendChild(bar);
-  const home = document.createElement('a'); home.className = 'floathome'; home.href = 'https://www.littlestar.co.kr/'; home.textContent = 'Happy Oh Consulting'; document.body.appendChild(home);
+  const home = document.createElement('a'); home.className = 'floathome'; home.href = 'https://www.littlestar.co.kr/'; home.textContent = '리틀스타'; document.body.appendChild(home);
   bar.querySelector('.fn-back').addEventListener('click', () => {
     let same = false;
     try { same = !!document.referrer && new URL(document.referrer).origin === location.origin; } catch (e) {}
