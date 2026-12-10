@@ -19,7 +19,7 @@ if (location.hostname === 'littlestarkr.github.io') location.replace('https://ww
 }
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:"Pretendard","Noto Sans KR","Malgun Gothic",-apple-system,sans-serif;line-height:1.6}
-.wrap{max-width:860px;margin:0 auto;padding:28px 16px 60px}
+.wrap{max-width:860px;margin:0 auto;padding:28px 16px 96px}
 header h1{margin:0;font-size:26px;letter-spacing:-.02em}
 header p{margin:6px 0 0;color:var(--sub);font-size:15px}
 .top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
@@ -31,6 +31,9 @@ header p{margin:6px 0 0;color:var(--sub);font-size:15px}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
 .chip{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 12px;font-size:13px;cursor:pointer}
 .chip:hover{border-color:var(--brand)}
+.chip-label{flex-basis:100%;font-size:13px;font-weight:700;color:var(--sub);margin:4px 0 -2px}
+.chip-label:first-child{margin-top:0}
+.admtip{font-size:13px;color:var(--sub);background:var(--soft);border-radius:8px;padding:8px 12px;margin:0 0 10px}
 .notice{background:var(--warn);border:1px solid var(--warn-line);border-radius:10px;padding:10px 14px;font-size:13px;color:var(--ink);margin:0 0 18px}
 .settings{display:none;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-top:14px}
 .settings.open{display:block}
@@ -149,6 +152,12 @@ footer .ga-note{margin:6px 0 0}footer .ga-note a{color:inherit}
     <div class="actions"><a class="btn pri" href="https://www.law.go.kr/" target="_blank" rel="noopener">국가법령정보센터 바로가기 ↗</a></div>
   </div>
 
+  <div class="card">
+    <h3 style="font-size:16px">법령을 찾은 다음에는</h3>
+    <div class="meta">찾은 내용을 실제 서류·계약·지원사업 점검으로 이어 가 보세요.</div>
+    <div class="actions"><a class="btn" href="https://www.littlestar.co.kr/doc-builder.html">수출서류 작성기</a><a class="btn" href="https://www.littlestar.co.kr/contract-builder.html">계약서 작성기</a><a class="btn" href="https://www.littlestar.co.kr/export-guide.html">수출 가이드</a><a class="btn pri" href="https://www.littlestar.co.kr/index.html#contact">1:1 상담 신청</a></div>
+  </div>
+
   <footer>법령 데이터 출처: 법제처 국가법령정보 공동활용(open.law.go.kr)<p class="ga-note">이 사이트는 방문 통계 분석을 위해 구글 애널리틱스(쿠키)를 사용합니다. 자세한 내용은 <a href="https://www.littlestar.co.kr/privacy.html" target="_blank" rel="noopener">개인정보 처리방침</a>에서 확인하실 수 있습니다.</p></footer>
 </div>
 
@@ -264,16 +273,28 @@ const TOPICS = [
  {n:'국가연구개발', k:['국가연구개발','연구비','연구윤리','연구과제','정부과제','과제 협약'], laws:['국가연구개발혁신법','과학기술기본법'], t:['연구개발','연구비','협약','제재']}
 ];
 
-const EXAMPLES = [
-  '사장이 퇴직금을 안 주면 어떻게 되나요?',
-  '수출 처음 하는데 필요한 신고나 절차',
-  '상가 월세 올릴 수 있는 한도',
-  '하도급 대금을 늦게 주면 어떻게 되나요',
-  'FTA 원산지증명서 발급',
-  '개인정보가 유출됐을 때 해야 할 일',
-  '공공기관 입찰 참가자격 제한',
-  '육아휴직 급여 기간',
-  "'국가를 당사자로' '선금'"
+/* 예시 칩: 리틀스타 방문자(수출 중소기업)를 위해 수출·무역 묶음을 앞에 두고, 일반 기업·생활 질문도 그대로 둔다 */
+const EXAMPLE_GROUPS = [
+  ['수출·무역 실무', [
+    '수출 처음 하는데 필요한 신고나 절차',
+    'FTA 원산지증명서 발급',
+    '전략물자 수출허가 대상인지 확인',
+    '외국환거래 신고와 수출대금 받기',
+    '바이어가 수출대금을 안 줄 때',
+    '중소기업 정책자금·신용보증 근거'
+  ]],
+  ['수출 핵심 법·규정 바로 찾기', [
+    '대외무역법', '관세법', '외국환거래법', 'FTA특례법', '전략물자수출입고시'
+  ]],
+  ['기업·경영 일반', [
+    '사장이 퇴직금을 안 주면 어떻게 되나요?',
+    '상가 월세 올릴 수 있는 한도',
+    '하도급 대금을 늦게 주면 어떻게 되나요',
+    '개인정보가 유출됐을 때 해야 할 일',
+    '공공기관 입찰 참가자격 제한',
+    '육아휴직 급여 기간',
+    "'국가를 당사자로' '선금'"
+  ]]
 ];
 
 /* ---------- 법령 약칭 → 정식 법령명 ----------
@@ -769,6 +790,7 @@ function renderResults(q, strong, toks, results){
     const items = results.map((l, i) => [l, i]).filter(([l]) => l._kind === k);
     if (!items.length) return;
     html += `<div class="sec">${KINDS[k].label} <span class="score">${KINDS[k].sub} · ${items.length}건</span></div>` +
+      (k === 'admrul' ? '<p class="admtip">수출입 실무의 세부 절차는 법률보다 관계 부처의 고시·훈령이 정하는 경우가 많고, 이런 규정은 자주 바뀝니다. 쓰기 전에 시행일과 최근 개정 여부를 원문에서 확인하세요.</p>' : '') +
       items.map(([l, i]) => cardHtml(l, i)).join('');
   });
   html += aiBoxHtml();
@@ -1164,7 +1186,7 @@ async function openLaw(l){
 }
 
 /* ---------- 초기화 ---------- */
-$('chips').innerHTML = EXAMPLES.map(e => `<button class="chip" type="button">${esc(e)}</button>`).join('');
+$('chips').innerHTML = EXAMPLE_GROUPS.map(([g, list]) => `<span class="chip-label">${esc(g)}</span>` + list.map(e => `<button class="chip" type="button">${esc(e)}</button>`).join('')).join('');
 $('chips').addEventListener('click', e => { if (e.target.classList.contains('chip')){ $('q').value = e.target.textContent; runSearch(e.target.textContent); } });
 $('q').addEventListener('input', () => {
   if (!$('q').value.trim()){ $('chips').style.display = ''; $('out').innerHTML = ''; history.replaceState(null, '', location.pathname); }
