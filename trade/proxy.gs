@@ -15,7 +15,6 @@
 var CUSTOMS_URL = 'https://apis.data.go.kr/1220000/nitemtrade/getNitemtradeList';
 var ITEM_URLS = ['https://apis.data.go.kr/1220000/Itemtrade/getItemtradeList', 'https://apis.data.go.kr/1220000/itemtrade/getItemtradeList'];   // 품목별 수출입실적(국가 구분 없음)
 var NATION_URL = 'https://apis.data.go.kr/1220000/nationtrade/getNationtradeList';                                              // 국가별 수출입실적(품목 구분 없음)
-var CERT_URLS = ['https://apis.data.go.kr/B410001/overseasAuthInfo/getOverseasAuthInfo', 'https://apis.data.go.kr/b410001/overseasAuthInfo/getOverseasAuthInfo', 'https://apis.data.go.kr/B410001/OverseasAuthInfo/getOverseasAuthInfo'];   // KOTRA 해외인증정보
 var BUYER_URL = 'https://apis.data.go.kr/B552696/buyer/getBuyerList';   // 한국무역보험공사 바이어 검색
 var COMTRADE_URL = 'https://comtradeapi.un.org/public/v1/preview/C/A/HS';
 var REF_BASE = 'https://comtradeapi.un.org/files/v1/app/reference/';
@@ -38,7 +37,6 @@ function doGet(e) {
   try {
     if (p.a === 'customs') out = customs_(p);
     else if (p.a === 'item') out = item_(p);
-    else if (p.a === 'cert') out = cert_(p);
     else if (p.a === 'buyer') out = buyer_(p);
     else if (p.a === 'nation') out = nation_(p);
     else if (p.a === 'comtrade') out = comtrade_(p);
@@ -86,65 +84,6 @@ function customs_(p) {
     });
   }
   return { results: results };
-}
-
-/* ---------- KOTRA 해외인증정보 (공공데이터포털, 같은 인증키) ---------- */
-function cert_(p) {
-  var key = prop_('DATA_GO_KEY');
-  if (!key) return { error: '스크립트 속성 DATA_GO_KEY(공공데이터포털 인증키)가 없습니다.' };
-  var k = key.indexOf('%') >= 0 ? key : encodeURIComponent(key);
-  var qs = '';
-  ['search1', 'search2', 'search3', 'search4', 'search5'].forEach(function (n) {
-    var v = String(p[n] || '').slice(0, 100);
-    if (v) qs += '&' + n + '=' + encodeURIComponent(v);
-  });
-  var page = Math.max(1, Math.min(500, parseInt(p.pageNo, 10) || 1));
-  var rows = Math.max(1, Math.min(100, parseInt(p.numOfRows, 10) || 30));
-  qs += '&pageNo=' + page + '&numOfRows=' + rows;
-  var cache = CacheService.getScriptCache();
-  var ck = 'k' + Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, qs)).slice(0, 40);
-  var hit = cache.get(ck);
-  if (hit) { try { return JSON.parse(hit); } catch (e) {} }
-  var last = { error: '응답이 없습니다.' };
-  for (var i = 0; i < CERT_URLS.length; i++) {
-    var r = UrlFetchApp.fetch(CERT_URLS[i] + '?serviceKey=' + k + '&type=json' + qs, { muteHttpExceptions: true });
-    var text = r.getContentText();
-    if (text.charAt(0) !== '<' && r.getResponseCode() === 200 && /"totalCnt"\s*:\s*"?0"?/.test(text)) {
-      // 검색 칸을 모두 채워야 동작하는 경우를 대비해, 비운 칸도 함께 보내 한 번 더 시도한다
-      var full = qs;
-      ['search1', 'search2', 'search3', 'search4', 'search5'].forEach(function (n) { if (full.indexOf('&' + n + '=') < 0) full += '&' + n + '='; });
-      var r2 = UrlFetchApp.fetch(CERT_URLS[i] + '?serviceKey=' + k + '&type=json' + full, { muteHttpExceptions: true });
-      var t2 = r2.getContentText();
-      if (r2.getResponseCode() === 200 && !/"totalCnt"\s*:\s*"?0"?/.test(t2)) { text = t2; r = r2; }
-    }
-    if (r.getResponseCode() === 404) { last = { error: 'HTTP 404', raw: text.slice(0, 200) }; continue; }
-    var out;
-    if (text.charAt(0) === '<') {   // 인증키 오류 등은 XML로 온다
-      var pe = parseCustoms_(text, r.getResponseCode());
-      out = { error: pe.error || pe.msg || '응답을 읽지 못했습니다.', raw: pe.raw };
-    } else {
-      var j;
-      try { j = JSON.parse(text); } catch (e) { return { error: '응답을 읽지 못했습니다.', raw: text.slice(0, 200) }; }
-      if (j.OpenAPI_ServiceResponse) {   // 게이트웨이 오류(서비스 없음·인증키 등)
-        var h = j.OpenAPI_ServiceResponse.cmmMsgHeader || {};
-        if (String(h.returnReasonCode) === '12' && i < CERT_URLS.length - 1) { last = { error: (h.errMsg || '') + ' ' + (h.returnAuthMsg || '') }; continue; }   // 주소 대소문자가 다를 때 다음 주소를 시도
-        return { error: (h.returnAuthMsg || h.errMsg || '게이트웨이 오류') + ' (코드 ' + (h.returnReasonCode || '?') + ')' };
-      }
-      var resp = j.response || {};
-      var code = resp.header && resp.header.resultCode;
-      if (code && code !== '00') out = { error: (resp.header.resultMsg || code) };
-      else {
-        var body = resp.body || {};
-        var it = body.itemList && body.itemList.item;
-        var items = !it ? [] : (Array.isArray(it) ? it : [it]);
-        out = { total: parseInt(body.totalCnt, 10) || items.length, page: page, items: items };
-        if (!items.length) out.rawHead = text.slice(0, 400);   // 결과가 없을 때 화면에서 원문을 확인할 수 있도록
-      }
-    }
-    if (!out.error && out.items && out.items.length) { try { cache.put(ck, JSON.stringify(out), 21600); } catch (e) {} }   // 100KB 초과면 저장 생략
-    return out;
-  }
-  return last;
 }
 
 /* ---------- 한국무역보험공사 바이어 검색 ---------- */
